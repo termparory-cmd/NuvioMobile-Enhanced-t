@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -39,27 +40,35 @@ import com.nuvio.app.core.ui.landscapePosterWidth
 import com.nuvio.app.core.ui.rememberPosterCardStyleUiState
 import com.nuvio.app.core.ui.rememberScreenActiveInfiniteFloat
 
+/** Reference --placeholder grey the card keeps before artwork arrives. */
+private val SkeletonPlaceholderBase = Color(0xFF1B1B1B)
+private val SkeletonSheenSoft = Color(0xFF262626)
+private val SkeletonSheenPeak = Color(0xFF2E2E2E)
+
 @Composable
 private fun rememberHomeSkeletonBrush(): Brush {
-    val shimmerColors = listOf(
-        MaterialTheme.colorScheme.surface,
-        MaterialTheme.colorScheme.surface.copy(alpha = 0.5f),
-        MaterialTheme.colorScheme.surface,
-    )
     val translateAnim by rememberScreenActiveInfiniteFloat(
         initialValue = 0f,
-        targetValue = 1000f,
+        targetValue = 2400f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
+            animation = tween(durationMillis = 1700, easing = LinearEasing),
             repeatMode = RepeatMode.Restart,
         ),
     )
-    val brush = Brush.linearGradient(
-        colors = shimmerColors,
-        start = Offset(translateAnim - 200f, 0f),
+    // Wide band with eased edges so the sheen glides instead of strobing.
+    return Brush.linearGradient(
+        colorStops = arrayOf(
+            0.00f to SkeletonPlaceholderBase,
+            0.32f to SkeletonPlaceholderBase,
+            0.44f to SkeletonSheenSoft,
+            0.50f to SkeletonSheenPeak,
+            0.56f to SkeletonSheenSoft,
+            0.68f to SkeletonPlaceholderBase,
+            1.00f to SkeletonPlaceholderBase,
+        ),
+        start = Offset(translateAnim - 800f, 0f),
         end = Offset(translateAnim, 0f),
     )
-    return brush
 }
 
 @Composable
@@ -149,6 +158,9 @@ internal fun HomeSkeletonHero(
                     )
                 }
 
+                // Card style: the whole card IS the placeholder (reference background:
+                // var(--placeholder)); inset shimmer blocks would read as a nested card.
+                if (!isCardStyle) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -237,6 +249,7 @@ internal fun HomeSkeletonHero(
                             SkeletonBlock(brush = brush, width = 8.dp, height = 8.dp, cornerRadius = 999.dp)
                         }
                     }
+                }
                 }
             }
         }

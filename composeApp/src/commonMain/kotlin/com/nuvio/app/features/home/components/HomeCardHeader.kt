@@ -65,12 +65,17 @@ import org.jetbrains.compose.resources.stringResource
 private val HeaderChipShape = RoundedCornerShape(9.dp)
 
 // Scrolled top-bar color: a darker variant of the gradient's top (tint) color,
-// 5% less saturated so it reads slightly subtler, blended halfway toward the base.
+// 5% less saturated, blended only 35% toward the base so the peak stays light
+// enough to read against the muted (85% tint) gradient start.
 private const val HEADER_SCRIM_DESATURATION = 0.95f
-private const val HEADER_SCRIM_MIX_FRACTION = 0.5f
-private val HEADER_SCRIM_SHADOW_DP = 16.dp
-private const val HEADER_SCRIM_SHADOW_ALPHA = 0.35f
-private const val HEADER_LINE_ALPHA = 0.14f
+private const val HEADER_SCRIM_MIX_FRACTION = 0.35f
+
+// Reference header shadow: 0 (4 + 10t)px (10 + 24t)px rgba(0,0,0,0.55t).
+private const val HEADER_SHADOW_BASE_OFFSET_DP = 4f
+private const val HEADER_SHADOW_OFFSET_TRAVEL_DP = 10f
+private const val HEADER_SHADOW_BASE_BLUR_DP = 10f
+private const val HEADER_SHADOW_BLUR_TRAVEL_DP = 24f
+private const val HEADER_SHADOW_MAX_ALPHA = 0.55f
 
 /**
  * Pinned top bar, per the reference design: profile name + Search on the first line,
@@ -114,20 +119,23 @@ internal fun HomeCardHeader(
                 drawContent()
                 val fraction = scrimFraction().coerceIn(0f, 1f)
                 if (fraction > 0f) {
-                    // Dynamic drop shadow: intensity tracks the same scroll point as the scrim.
+                    // Reference shadow: offset and blur both grow with the scroll ramp.
                     drawRect(
                         brush = Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = HEADER_SCRIM_SHADOW_ALPHA * fraction),
+                            0f to Color.Black.copy(alpha = HEADER_SHADOW_MAX_ALPHA * fraction),
                             1f to Color.Transparent,
                         ),
-                        topLeft = Offset(0f, size.height),
-                        size = Size(size.width, HEADER_SCRIM_SHADOW_DP.toPx()),
-                    )
-                    // Hard separator line at the bar's bottom edge.
-                    drawRect(
-                        color = Color.White.copy(alpha = HEADER_LINE_ALPHA * fraction),
-                        topLeft = Offset(0f, size.height - 1.dp.toPx()),
-                        size = Size(size.width, 1.dp.toPx()),
+                        topLeft = Offset(
+                            0f,
+                            size.height +
+                                (HEADER_SHADOW_BASE_OFFSET_DP + HEADER_SHADOW_OFFSET_TRAVEL_DP * fraction)
+                                    .dp.toPx(),
+                        ),
+                        size = Size(
+                            size.width,
+                            (HEADER_SHADOW_BASE_BLUR_DP + HEADER_SHADOW_BLUR_TRAVEL_DP * fraction)
+                                .dp.toPx(),
+                        ),
                     )
                 }
             }

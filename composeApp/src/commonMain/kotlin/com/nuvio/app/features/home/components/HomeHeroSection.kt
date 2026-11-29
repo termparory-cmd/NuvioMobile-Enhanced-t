@@ -188,6 +188,10 @@ internal val HERO_CARD_CONTENT_SPACING = 12.dp
 internal val HERO_CARD_BOTTOM_SPACING = 12.dp
 internal val HERO_CARD_LOGO_MAX_HEIGHT = 100.dp
 internal const val HERO_CARD_LOGO_MAX_WIDTH_FRACTION = 0.92f
+internal val HERO_CARD_LOGO_SLOT_MIN_HEIGHT = 56.dp
+
+/** Reference --placeholder: the card's pre-artwork fill. */
+internal val HERO_CARD_PLACEHOLDER_COLOR = Color(0xFF1B1B1B)
 
 internal const val BACKDROP_HEIGHT_RATIO = 9f / 16f
 
@@ -306,18 +310,19 @@ internal fun HomeHeroSection(
     } else {
         RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
     }
-    // Reference elevation style: soft black drop shadow + hairline white ring —
-    // deliberately different from the standard poster-card edge glow.
+    // Reference card: box-shadow 0 10px 18px rgba(0,0,0,.5) + 0.5px white ring,
+    // and a solid placeholder fill so the card never turns transparent.
     val cardElevationModifier = if (isCardStyle) {
         Modifier
             .shadow(
-                elevation = 28.dp,
+                elevation = 10.dp,
                 shape = heroShape,
                 clip = false,
-                ambientColor = Color.Black.copy(alpha = 0.6f),
-                spotColor = Color.Black.copy(alpha = 0.6f),
+                ambientColor = Color.Black.copy(alpha = 0.5f),
+                spotColor = Color.Black.copy(alpha = 0.5f),
             )
             .clip(heroShape)
+            .background(HERO_CARD_PLACEHOLDER_COLOR)
             .border(0.5.dp, Color.White.copy(alpha = 0.12f), heroShape)
     } else {
         Modifier.clip(heroShape)
@@ -618,15 +623,18 @@ internal fun HomeHeroSection(
                     }
 
                     if (isCardStyle) {
-                        // Strong internal shade: clear over the top 45%, then to 85% black.
+                        // Reference heroFade: dark top edge (50% fading by 16%),
+                        // clear middle, dark bottom (78% from 52% down).
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .drawBehind {
                                     drawRect(
                                         Brush.verticalGradient(
-                                            0.45f to Color.Transparent,
-                                            1f to Color.Black.copy(alpha = 0.85f),
+                                            0f to Color.Black.copy(alpha = 0.5f),
+                                            0.16f to Color.Transparent,
+                                            0.52f to Color.Transparent,
+                                            1f to Color.Black.copy(alpha = 0.78f),
                                         ),
                                     )
                                 }
@@ -1091,13 +1099,20 @@ private fun CardHeroTitleAndTags(
         verticalArrangement = Arrangement.spacedBy(HERO_CARD_CONTENT_SPACING),
     ) {
         if (logoUrl != null && !logoLoadError) {
-            Box {
+            // Reference slot: min-height 56px, bottom aligned; the logo itself is
+            // capped (max-width 92% of the face, max-height 100px, object-fit contain)
+            // so it keeps its natural aspect instead of being stretched to a box.
+            BoxWithConstraints(
+                modifier = Modifier.heightIn(min = HERO_CARD_LOGO_SLOT_MIN_HEIGHT),
+                contentAlignment = Alignment.BottomCenter,
+            ) {
+                val logoMaxWidth = maxWidth * HERO_CARD_LOGO_MAX_WIDTH_FRACTION
                 // Reference drop-shadow: 0 2px 8px rgba(0,0,0,.6) behind the logo mark.
                 AsyncImage(
                     model = logoUrl,
                     contentDescription = null,
                     modifier = Modifier
-                        .fillMaxWidth(HERO_CARD_LOGO_MAX_WIDTH_FRACTION)
+                        .widthIn(max = logoMaxWidth)
                         .heightIn(max = HERO_CARD_LOGO_MAX_HEIGHT)
                         .blur(8.dp)
                         .graphicsLayer {
@@ -1111,7 +1126,7 @@ private fun CardHeroTitleAndTags(
                     model = logoUrl,
                     contentDescription = item.name,
                     modifier = Modifier
-                        .fillMaxWidth(HERO_CARD_LOGO_MAX_WIDTH_FRACTION)
+                        .widthIn(max = logoMaxWidth)
                         .heightIn(max = HERO_CARD_LOGO_MAX_HEIGHT),
                     contentScale = ContentScale.Fit,
                     onError = { logoLoadError = true },
@@ -1297,7 +1312,7 @@ private fun HeroCardActionButtons(
                 .weight(1f)
                 .height(44.dp)
                 .clip(buttonShape)
-                .background(Color(0xFF676767).copy(alpha = 0.8f))
+                .background(Color(0xFF6D6D6E).copy(alpha = 0.85f))
                 .clickable(
                     interactionSource = listInteraction,
                     indication = null,

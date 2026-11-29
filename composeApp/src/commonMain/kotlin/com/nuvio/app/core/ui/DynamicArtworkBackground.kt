@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.nuvio.app.features.settings.ThemeSettingsRepository
@@ -33,14 +33,15 @@ private const val DOMINANT_BLEND_FRACTION = 0.42f
 
 private const val COLOR_TRANSITION_MS = 600
 
-// Gradient backdrop structure (visual reference: linear-gradient(to bottom,
-// var(--tint) 0%, mix(var(--tint), base) 60%, base 85%)) mapped onto the app's
-// dynamic tint + base color variables. The base color comes from the active theme
+// Gradient backdrop structure (reference logic: color-mix(in srgb, var(--tint) 85%,
+// #0d0d0d) 0%, same 33%, #0d0d0d 110%) mapped onto the app's dynamic tint + base
+// color variables. The muted 85/15 start keeps the top bar legible, the flat first
+// third holds the tint steady, and the base color sits beyond the screen bottom
+// (110%) so no flat band ever shows. Base color follows the active theme
 // (#0D0D0D by default, pure black with AMOLED Black enabled).
-private const val BACKDROP_TINT_STOP = 0f
-private const val BACKDROP_TINT_MIX_STOP = 0.6f
-private const val BACKDROP_TINT_MIX_FRACTION = 0.5f
-private const val BACKDROP_BASE_STOP = 0.85f
+private const val BACKDROP_TINT_MIX_FRACTION = 0.15f
+private const val BACKDROP_FLAT_END_FRACTION = 0.33f
+private const val BACKDROP_BASE_STOP = 1.10f
 
 @Composable
 fun rememberDynamicArtworkBackgroundEnabled(): Boolean {
@@ -83,26 +84,27 @@ fun DynamicArtworkBackground(
         label = "dynamic_artwork_wash_color",
     )
     val topColor = animateColorAsState(
-        targetValue = currentTint ?: baseColor,
+        targetValue = (currentTint ?: baseColor).blendTowards(baseColor, BACKDROP_TINT_MIX_FRACTION),
         animationSpec = tween(durationMillis = COLOR_TRANSITION_MS, easing = LinearOutSlowInEasing),
         label = "dynamic_artwork_top_color",
     )
 
     Box(modifier = modifier.fillMaxSize().drawBehind {
         if (gradientEnabled) {
-            // tint → half-blend with the base color → base color, fading out by 85% of the screen.
-            val mixColor = topColor.value.blendTowards(baseColor, BACKDROP_TINT_MIX_FRACTION)
+            // Muted tint held flat through the first third, then fading toward the
+            // base color which it only reaches past the screen bottom (110%).
             drawRect(
-                Brush.verticalGradient(
+                brush = Brush.verticalGradient(
                     colorStops = arrayOf(
-                        BACKDROP_TINT_STOP to topColor.value,
-                        BACKDROP_TINT_MIX_STOP to mixColor,
-                        BACKDROP_BASE_STOP to baseColor,
+                        0f to topColor.value,
+                        BACKDROP_FLAT_END_FRACTION / BACKDROP_BASE_STOP to topColor.value,
+                        1f to baseColor,
                     ),
+                    startY = 0f,
+                    endY = size.height * BACKDROP_BASE_STOP,
                 ),
+                size = Size(size.width, size.height * BACKDROP_BASE_STOP),
             )
-            // Below the base stop the page stays in the base color.
-            drawRect(baseColor, topLeft = Offset(0f, size.height * BACKDROP_BASE_STOP))
         } else {
             drawRect(washColor.value)
         }

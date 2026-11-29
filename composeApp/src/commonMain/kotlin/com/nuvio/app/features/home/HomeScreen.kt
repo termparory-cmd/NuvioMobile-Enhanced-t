@@ -1076,8 +1076,9 @@ fun HomeScreen(
             Modifier
         }
         // Edge-vanish scrim for the pinned header: invisible at the very top of the list,
-        // fading in over the first 80dp of scroll (reference behavior).
-        val headerScrimTravelPx = with(LocalDensity.current) { 80.dp.toPx() }
+        // fading in over the ramps in over ~140dp of scroll (reference behavior).
+        // Reference ramps the scrim + shadow in over ~140px of scroll.
+        val headerScrimTravelPx = with(LocalDensity.current) { 140.dp.toPx() }
         val headerScrimFraction = remember(homeListState, headerScrimTravelPx) {
             derivedStateOf {
                 if (homeListState.firstVisibleItemIndex > 0) {
