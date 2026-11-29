@@ -64,10 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -345,15 +342,11 @@ internal fun HomeHeroSection(
                     // Inner layers accumulate to ~50% black right at the card edge.
                     val alpha = (HERO_CARD_SHADOW_ALPHA / HERO_CARD_SHADOW_LAYERS) *
                         (1f + 0.7f * (1f - fraction))
-                    val shadowRect = Rect(
-                        Offset(-inflate, offsetY - inflate),
-                        Size(size.width + inflate * 2f, size.height + inflate * 2f),
-                    )
-                    drawOutline(
-                        Outline.Rounded(
-                            RoundRect(shadowRect, CornerRadius(radiusPx + inflate)),
-                        ),
+                    drawRoundRect(
                         color = Color.Black.copy(alpha = alpha),
+                        topLeft = Offset(-inflate, offsetY - inflate),
+                        size = Size(size.width + inflate * 2f, size.height + inflate * 2f),
+                        cornerRadius = CornerRadius(radiusPx + inflate),
                     )
                 }
             }
