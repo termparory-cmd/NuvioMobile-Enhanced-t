@@ -39,7 +39,7 @@ private const val COLOR_TRANSITION_MS = 600
 // third holds the tint steady, and the base color sits beyond the screen bottom
 // (110%) so no flat band ever shows. Base color follows the active theme
 // (#0D0D0D by default, pure black with AMOLED Black enabled).
-private const val BACKDROP_TINT_MIX_FRACTION = 0.15f
+private const val BACKDROP_TINT_MIX_FRACTION = 0.30f
 private const val BACKDROP_FLAT_END_FRACTION = 0.33f
 private const val BACKDROP_BASE_STOP = 1.10f
 
@@ -53,6 +53,9 @@ fun rememberDynamicArtworkBackgroundEnabled(): Boolean {
 fun DynamicArtworkBackground(
     artworkUrl: String?,
     modifier: Modifier = Modifier,
+    // Card hero style only: darkens the plain (non-gradient) wash a touch so the
+    // inset card stands out. Ignored when the gradient mode is on.
+    washDarkenFraction: Float = 0f,
     content: @Composable () -> Unit,
 ) {
     val active = rememberDynamicArtworkBackgroundEnabled()
@@ -106,7 +109,7 @@ fun DynamicArtworkBackground(
                 size = Size(size.width, size.height * BACKDROP_BASE_STOP),
             )
         } else {
-            drawRect(washColor.value)
+            drawRect(washColor.value.blendTowards(Color.Black, washDarkenFraction))
         }
     }) {
         CompositionLocalProvider(

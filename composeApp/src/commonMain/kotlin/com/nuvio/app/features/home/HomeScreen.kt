@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
@@ -1332,7 +1333,12 @@ fun HomeScreen(
                 }
         }
 
-        DynamicArtworkBackground(artworkUrl = activeHeroArtworkUrl) {
+        DynamicArtworkBackground(
+            artworkUrl = activeHeroArtworkUrl,
+            // Plain (non-gradient) dynamic background: slightly darker in card mode
+            // so the inset card reads against it.
+            washDarkenFraction = if (isCardHeroStyle) 0.25f else 0f,
+        ) {
             if (isCardHeroStyle) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     HomeCardHeader(
@@ -1363,7 +1369,8 @@ fun HomeScreen(
                         },
                         onSearchClick = { onSearchClick?.invoke() },
                         scrimFraction = { headerScrimFraction.value },
-                        modifier = Modifier.fillMaxWidth(),
+                        // Draw above the list so the scrolled shadow isn't painted over.
+                        modifier = Modifier.fillMaxWidth().zIndex(1f),
                     )
                     NuvioScreen(
                         modifier = Modifier

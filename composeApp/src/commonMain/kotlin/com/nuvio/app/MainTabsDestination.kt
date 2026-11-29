@@ -2,6 +2,8 @@ package com.nuvio.app
 
 import androidx.compose.runtime.collectAsState
 import com.nuvio.app.core.ui.NativeTabBridge
+import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import com.nuvio.app.features.home.HomeHeroStyle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,6 +61,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+
+/** Extra left/right inset applied to the floating bar while card hero style is active. */
+private val NAV_BAR_CARD_MODE_INSET = 38.dp
 
 @Composable
 internal fun MainTabsDestination(
@@ -190,8 +195,15 @@ internal fun MainTabsDestination(
                         NavBarStyle.COMPACT -> navBarScrollState.collapse()
                         else -> {}
                     }
+                    // Card hero style shows fewer tabs, so the bar narrows
+                    // horizontally instead of stretching edge to edge.
+                    val cardHeroActive = HomeCatalogSettingsRepository.uiState
+                        .collectAsState()
+                        .value.heroStyle == HomeHeroStyle.CARD
                     MainFloatingNavigationBar(
-                        modifier = Modifier.align(if (floatingBarOnTop) Alignment.TopCenter else Alignment.BottomCenter),
+                        modifier = Modifier
+                            .align(if (floatingBarOnTop) Alignment.TopCenter else Alignment.BottomCenter)
+                            .padding(horizontal = if (cardHeroActive) NAV_BAR_CARD_MODE_INSET else 0.dp),
                         scrollState = navBarScrollState,
                         backdrop = navBarBackdrop,
                         contentPadding = if (floatingBarOnTop) {

@@ -158,9 +158,6 @@ internal fun HomeSkeletonHero(
                     )
                 }
 
-                // Card style: the whole card IS the placeholder (reference background:
-                // var(--placeholder)); inset shimmer blocks would read as a nested card.
-                if (!isCardStyle) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -249,7 +246,6 @@ internal fun HomeSkeletonHero(
                             SkeletonBlock(brush = brush, width = 8.dp, height = 8.dp, cornerRadius = 999.dp)
                         }
                     }
-                }
                 }
             }
         }
