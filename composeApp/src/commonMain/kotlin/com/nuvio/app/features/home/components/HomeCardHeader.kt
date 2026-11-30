@@ -64,11 +64,11 @@ import org.jetbrains.compose.resources.stringResource
 
 private val HeaderChipShape = RoundedCornerShape(9.dp)
 
-// Scrolled top-bar color: a darker variant of the gradient's top (tint) color,
-// 5% less saturated, blended only 35% toward the base so the peak stays light
-// enough to read against the muted (85% tint) gradient start.
-private const val HEADER_SCRIM_DESATURATION = 0.95f
-private const val HEADER_SCRIM_MIX_FRACTION = 0.35f
+// Scrolled top-bar color: keeps most of the gradient's tint hue and brightness
+// (only lightly desaturated and pulled toward the base), so the bar reads
+// clearly brighter than the page behind it while the scrim ramps in.
+private const val HEADER_SCRIM_DESATURATION = 0.55f
+private const val HEADER_SCRIM_MIX_FRACTION = 0.15f
 
 // Reference header shadow: 0 (4 + 10t)px (10 + 24t)px rgba(0,0,0,0.55t). The
 // band is drawn taller with an eased falloff, and the header sits above the
@@ -77,8 +77,14 @@ private const val HEADER_SHADOW_BASE_OFFSET_DP = 4f
 private const val HEADER_SHADOW_OFFSET_TRAVEL_DP = 10f
 private const val HEADER_SHADOW_BASE_BLUR_DP = 10f
 private const val HEADER_SHADOW_BLUR_TRAVEL_DP = 24f
-private const val HEADER_SHADOW_PEAK_ALPHA = 0.6f
-private const val HEADER_SHADOW_HEIGHT_FACTOR = 2.4f
+private const val HEADER_SHADOW_PEAK_ALPHA = 0.55f
+// The gaussian blur of the reference box-shadow extends ~1.8x its blur radius
+// past the offset point before it fully fades out.
+private const val HEADER_SHADOW_TAIL_FACTOR = 1.8f
+// Soft fade that continues below the shadow so the top third of the screen
+// darkens progressively on the same scroll ramp as the bar itself.
+private val HEADER_UNDER_FADE_HEIGHT = 120.dp
+private const val HEADER_UNDER_FADE_ALPHA = 0.45f
 
 /**
  * Pinned top bar, per the reference design: profile name + Search on the first line,
@@ -122,25 +128,41 @@ internal fun HomeCardHeader(
                 drawContent()
                 val fraction = scrimFraction().coerceIn(0f, 1f)
                 if (fraction > 0f) {
-                    // Reference shadow with an eased falloff (a plain linear fade
-                    // reads as almost invisible against the artwork behind it).
+                    // Painted replica of the reference box-shadow: soft at the bar
+                    // edge (~1/3 of peak, like a gaussian), peaking just below the
+                    // shadow offset, then decaying over the blur tail. Alpha rides
+                    // the same scroll ramp as the scrim color so the shadow grows
+                    // in with the color instead of popping.
                     val offsetPx = (HEADER_SHADOW_BASE_OFFSET_DP + HEADER_SHADOW_OFFSET_TRAVEL_DP * fraction)
                         .dp.toPx()
-                    val shadowHeightPx = (HEADER_SHADOW_BASE_BLUR_DP + HEADER_SHADOW_BLUR_TRAVEL_DP * fraction)
-                        .dp.toPx() * HEADER_SHADOW_HEIGHT_FACTOR
+                    val blurPx = (HEADER_SHADOW_BASE_BLUR_DP + HEADER_SHADOW_BLUR_TRAVEL_DP * fraction)
+                        .dp.toPx()
+                    val bandPx = offsetPx + blurPx * HEADER_SHADOW_TAIL_FACTOR
+                    val peak = HEADER_SHADOW_PEAK_ALPHA * fraction
+                    val peakStop = (offsetPx / bandPx).coerceIn(0.2f, 0.5f)
                     drawRect(
                         brush = Brush.verticalGradient(
                             colorStops = arrayOf(
-                                0f to Color.Black.copy(alpha = HEADER_SHADOW_PEAK_ALPHA * fraction),
-                                0.18f to Color.Black.copy(alpha = 0.45f * fraction),
-                                0.5f to Color.Black.copy(alpha = 0.22f * fraction),
+                                0f to Color.Black.copy(alpha = peak * 0.32f),
+                                peakStop to Color.Black.copy(alpha = peak),
+                                (peakStop + (1f - peakStop) * 0.55f) to Color.Black.copy(alpha = peak * 0.28f),
                                 1f to Color.Transparent,
                             ),
-                            startY = 0f,
-                            endY = shadowHeightPx,
+                            startY = size.height,
+                            endY = size.height + bandPx,
                         ),
-                        topLeft = Offset(0f, size.height + offsetPx),
-                        size = Size(size.width, shadowHeightPx),
+                        topLeft = Offset(0f, size.height),
+                        size = Size(size.width, bandPx),
+                    )
+                    // Long soft fade continuing below the crisp shadow.
+                    val fadePx = HEADER_UNDER_FADE_HEIGHT.toPx()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = HEADER_UNDER_FADE_ALPHA * fraction),
+                            1f to Color.Transparent,
+                        ),
+                        topLeft = Offset(0f, size.height + bandPx),
+                        size = Size(size.width, fadePx),
                     )
                 }
             }

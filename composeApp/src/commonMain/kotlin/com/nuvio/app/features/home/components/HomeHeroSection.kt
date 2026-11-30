@@ -196,17 +196,22 @@ internal val HERO_CARD_PLACEHOLDER_COLOR = Color(0xFF1B1B1B)
 // elevation shadows render far too weak on Android to match the reference.
 internal val HERO_CARD_SHADOW_OFFSET_DP = 10.dp
 internal val HERO_CARD_SHADOW_SPREAD_DP = 18.dp
-internal const val HERO_CARD_SHADOW_ALPHA = 0.5f
-internal const val HERO_CARD_SHADOW_LAYERS = 10
+// Uniform per-layer alpha chosen so the stacked layers accumulate to exactly
+// the reference 50% black at the card edge: (1 - a)^16 = 0.5. More layers with
+// a flat alpha give the smooth gaussian-style decay of a CSS blur instead of
+// the heavier front-loaded ramp used before.
+internal const val HERO_CARD_SHADOW_LAYERS = 16
+internal const val HERO_CARD_SHADOW_LAYER_ALPHA = 0.0424f
 
 /** Gap between the logo/tags face and the Play / My List bar (reference 16px). */
 internal val HERO_CARD_CHROME_SPACING = 16.dp
 
-// Logo proportions scaled to the narrower 2:3 card from the 5:7 reference card:
-// max-height 100px on a 378.8px-wide card = 26.4% of the card width; the 56px
-// slot min-height = 10.6% of its height = 15.8% of this card's width.
-internal const val HERO_CARD_LOGO_MAX_HEIGHT_FRACTION = 0.264f
-internal const val HERO_CARD_LOGO_SLOT_MIN_FRACTION = 0.1584f
+// Exact reference logo constraints (netfxx.html .heroLogo): max-height 100px and
+// a 56px slot, both FIXED values — the HTML never scales them with the viewport,
+// so the app matches it viewport-for-viewport. The card still shares its width
+// with the reference at the same inset, and the taller 2:3 ratio only adds room.
+internal val HERO_CARD_LOGO_MAX_HEIGHT = 100.dp
+internal val HERO_CARD_LOGO_SLOT_MIN_HEIGHT = 56.dp
 
 internal const val BACKDROP_HEIGHT_RATIO = 9f / 16f
 
@@ -339,11 +344,8 @@ internal fun HomeHeroSection(
                 for (i in HERO_CARD_SHADOW_LAYERS downTo 1) {
                     val fraction = i / HERO_CARD_SHADOW_LAYERS.toFloat()
                     val inflate = spreadPx * fraction
-                    // Inner layers accumulate to ~50% black right at the card edge.
-                    val alpha = (HERO_CARD_SHADOW_ALPHA / HERO_CARD_SHADOW_LAYERS) *
-                        (1f + 0.7f * (1f - fraction))
                     drawRoundRect(
-                        color = Color.Black.copy(alpha = alpha),
+                        color = Color.Black.copy(alpha = HERO_CARD_SHADOW_LAYER_ALPHA),
                         topLeft = Offset(-inflate, offsetY - inflate),
                         size = Size(size.width + inflate * 2f, size.height + inflate * 2f),
                         cornerRadius = CornerRadius(radiusPx + inflate),
@@ -1128,17 +1130,13 @@ private fun CardHeroTitleAndTags(
         verticalArrangement = Arrangement.spacedBy(HERO_CARD_CONTENT_SPACING),
     ) {
         if (logoUrl != null && !logoLoadError) {
-            // Reference slot: bottom aligned, min-height 56px on the 5:7 card; the
-            // logo is capped (max-width 92% of the face, object-fit contain) so it
-            // keeps its natural aspect. Both caps scale with the card width so the
-            // logo occupies the same share of the card as in the reference.
+            // Reference slot: bottom aligned, min-height 56px; the logo is capped
+            // (max-width 92% of the face, max-height 100px, object-fit contain) so
+            // wide logos fill the face exactly like the reference page does.
             BoxWithConstraints(contentAlignment = Alignment.BottomCenter) {
-                val cardWidth = maxWidth + HERO_CARD_CONTENT_HORIZONTAL_PADDING * 2
                 val logoMaxWidth = maxWidth * HERO_CARD_LOGO_MAX_WIDTH_FRACTION
-                val logoMaxHeight = cardWidth * HERO_CARD_LOGO_MAX_HEIGHT_FRACTION
                 Box(
-                    modifier = Modifier
-                        .heightIn(min = cardWidth * HERO_CARD_LOGO_SLOT_MIN_FRACTION),
+                    modifier = Modifier.heightIn(min = HERO_CARD_LOGO_SLOT_MIN_HEIGHT),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
                 // Reference drop-shadow: 0 2px 8px rgba(0,0,0,.6) behind the logo mark.
@@ -1147,7 +1145,7 @@ private fun CardHeroTitleAndTags(
                     contentDescription = null,
                     modifier = Modifier
                         .widthIn(max = logoMaxWidth)
-                        .heightIn(max = logoMaxHeight)
+                        .heightIn(max = HERO_CARD_LOGO_MAX_HEIGHT)
                         .blur(8.dp)
                         .graphicsLayer {
                             alpha = 0.6f
@@ -1161,7 +1159,7 @@ private fun CardHeroTitleAndTags(
                     contentDescription = item.name,
                     modifier = Modifier
                         .widthIn(max = logoMaxWidth)
-                        .heightIn(max = logoMaxHeight),
+                        .heightIn(max = HERO_CARD_LOGO_MAX_HEIGHT),
                     contentScale = ContentScale.Fit,
                     onError = { logoLoadError = true },
                 )
